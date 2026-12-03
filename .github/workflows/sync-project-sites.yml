@@ -23,14 +23,20 @@ jobs:
       - name: Build IwphoneModules site
         run: |
           set -e
-          rm -rf /tmp/iwm iwphone-modules
+          rm -rf /tmp/iwm
           git clone --depth 1 https://github.com/haothtrteen/IwphoneModules.git /tmp/iwm
-          python3 /tmp/iwm/tools/build_site.py --out iwphone-modules
+          # build_site.py 把相对路径解析到它自己的仓库根（/tmp/iwm），
+          # 所以这里必须给绝对路径，否则产物不会落到 checkout 目录里。
+          python3 /tmp/iwm/tools/build_site.py --out "$GITHUB_WORKSPACE/iwphone-modules"
 
       - name: Commit changes
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          # 产物缺失时直接失败，绝不提交——否则会把已同步的站点整个删掉
+          test -f iwphone-modules/index.html
+          test -f iwphone-modules/modules.catalog.json
           if [ -z "$(git status --porcelain iwphone-modules)" ]; then
             echo "没有变化"
             exit 0
